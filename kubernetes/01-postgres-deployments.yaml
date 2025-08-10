@@ -1,0 +1,251 @@
+# PostgreSQL for Article Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-articles
+  namespace: news-aggregator
+  labels:
+    app: postgres-articles
+    service: article
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-articles
+  template:
+    metadata:
+      labels:
+        app: postgres-articles
+        service: article
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:13
+        env:
+        - name: POSTGRES_DB
+          value: "articles_db"
+        - name: POSTGRES_USER
+          value: "articles_user"
+        - name: POSTGRES_PASSWORD
+          value: "articles_pass"
+        - name: PGDATA
+          value: "/var/lib/postgresql/data/pgdata"
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: postgres-storage
+          mountPath: /var/lib/postgresql/data
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - articles_user
+            - -d
+            - articles_db
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - articles_user
+            - -d
+            - articles_db
+          initialDelaySeconds: 30
+          periodSeconds: 30
+      volumes:
+      - name: postgres-storage
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-articles-service
+  namespace: news-aggregator
+  labels:
+    app: postgres-articles
+spec:
+  selector:
+    app: postgres-articles
+  ports:
+  - port: 5432
+    targetPort: 5432
+    name: postgres
+  type: ClusterIP
+---
+# PostgreSQL for User Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-users
+  namespace: news-aggregator
+  labels:
+    app: postgres-users
+    service: user
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-users
+  template:
+    metadata:
+      labels:
+        app: postgres-users
+        service: user
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:13
+        env:
+        - name: POSTGRES_DB
+          value: "users_db"
+        - name: POSTGRES_USER
+          value: "users_user"
+        - name: POSTGRES_PASSWORD
+          value: "users_pass"
+        - name: PGDATA
+          value: "/var/lib/postgresql/data/pgdata"
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: postgres-storage
+          mountPath: /var/lib/postgresql/data
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - users_user
+            - -d
+            - users_db
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - users_user
+            - -d
+            - users_db
+          initialDelaySeconds: 30
+          periodSeconds: 30
+      volumes:
+      - name: postgres-storage
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-users-service
+  namespace: news-aggregator
+  labels:
+    app: postgres-users
+spec:
+  selector:
+    app: postgres-users
+  ports:
+  - port: 5432
+    targetPort: 5432
+    name: postgres
+  type: ClusterIP
+---
+# PostgreSQL for Comment Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-comments
+  namespace: news-aggregator
+  labels:
+    app: postgres-comments
+    service: comment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-comments
+  template:
+    metadata:
+      labels:
+        app: postgres-comments
+        service: comment
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:13
+        env:
+        - name: POSTGRES_DB
+          value: "comments_db"
+        - name: POSTGRES_USER
+          value: "comments_user"
+        - name: POSTGRES_PASSWORD
+          value: "comments_pass"
+        - name: PGDATA
+          value: "/var/lib/postgresql/data/pgdata"
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: postgres-storage
+          mountPath: /var/lib/postgresql/data
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - comments_user
+            - -d
+            - comments_db
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - comments_user
+            - -d
+            - comments_db
+          initialDelaySeconds: 30
+          periodSeconds: 30
+      volumes:
+      - name: postgres-storage
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-comments-service
+  namespace: news-aggregator
+  labels:
+    app: postgres-comments
+spec:
+  selector:
+    app: postgres-comments
+  ports:
+  - port: 5432
+    targetPort: 5432
+    name: postgres
+  type: ClusterIP

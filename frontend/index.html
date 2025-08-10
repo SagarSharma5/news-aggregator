@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Aggregator - Microservices Architecture Demo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #06b6d4;
+            --light-bg: #f8fafc;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --border-radius: 12px;
+        }
+
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+
+        .main-container {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header-section {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .header-section h1 {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            font-size: 2.5rem;
+        }
+
+        .header-section p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+            margin-bottom: 0;
+        }
+
+        .service-section {
+            margin: 2rem;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+            border: 2px solid #e2e8f0;
+        }
+
+        .service-header {
+            padding: 1.5rem;
+            color: white;
+            font-weight: 600;
+            position: relative;
+            min-height: 4rem;
+        }
+
+        /* Additional padding when Kubernetes mode is active */
+        .k8s-active .service-header {
+            padding: 2rem 1.5rem 1.5rem 1.5rem;
+            min-height: 5rem;
+        }
+
+        .service-header.articles {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #3b82f6 100%);
+        }
+
+        .service-header.users {
+            background: linear-gradient(135deg, var(--success-color) 0%, #22c55e 100%);
+        }
+
+        .service-header.comments {
+            background: linear-gradient(135deg, var(--info-color) 0%, #0ea5e9 100%);
+        }
+
+        .status-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 500;
+            z-index: 5;
+        }
+
+        /* Adjust status badge position when Kubernetes mode is active */
+        .k8s-active .status-badge {
+            right: 1.5rem;
+            top: 3rem;
+        }
+
+        .service-body {
+            padding: 2rem;
+        }
+
+        .service-description {
+            color: var(--secondary-color);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            background: var(--light-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .operations-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .operation-section {
+            background: var(--light-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .operation-section h5 {
+            color: #374151;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 0.5rem;
+        }
+
+        .form-control, .form-select {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 0.75rem;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            margin-bottom: 1rem;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+            padding: 0.75rem 1.5rem;
+            transition: all 0.2s ease;
+            border: none;
+            margin: 0.25rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #3b82f6 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success-color) 0%, #22c55e 100%);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, var(--info-color) 0%, #0ea5e9 100%);
+        }
+
+        .btn-outline-primary, .btn-outline-success, .btn-outline-info {
+            background: white;
+            border: 2px solid;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .endpoint-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .api-info {
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--info-color);
+        }
+
+        .api-info h6 {
+            color: #475569;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .endpoint {
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+            background: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+
+        .output-section {
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            border: 1px solid #333;
+        }
+
+        .output-section h5 {
+            color: #22c55e;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .output-content {
+            background: #000;
+            border-radius: 6px;
+            padding: 1rem;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #333;
+        }
+
+        .output-content pre {
+            color: #e5e7eb;
+            font-size: 0.85rem;
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Monaco', 'Consolas', monospace;
+        }
+
+        .success-output {
+            color: #22c55e;
+        }
+
+        .error-output {
+            color: #ef4444;
+        }
+
+        .info-output {
+            color: #06b6d4;
+        }
+
+        .input-group-custom {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .input-group-custom .form-control,
+        .input-group-custom .form-select {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .refresh-btn {
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            color: #6b7280;
+            padding: 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            background: #e5e7eb;
+            border-color: #9ca3af;
+        }
+
+        .alert-info-custom {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            border-radius: 8px;
+            padding: 1rem;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .system-status {
+            margin: 2rem;
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: var(--card-shadow);
+            border: 2px solid #e2e8f0;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: var(--light-bg);
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        /* Kubernetes specific styles */
+        .deployment-toggle .btn-check:checked + .btn {
+            background-color: rgba(255, 255, 255, 0.2) !important;
+            border-color: rgba(255, 255, 255, 0.4) !important;
+            color: white !important;
+        }
+
+        .k8s-pod-info {
+            position: absolute;
+            top: 0.5rem;
+            right: 7rem;
+            display: flex;
+            gap: 0.3rem;
+            z-index: 10;
+        }
+
+        .k8s-pod-info .badge {
+            font-size: 0.65em;
+            padding: 0.3em 0.5em;
+            border-radius: 12px;
+            font-weight: 600;
+            text-shadow: none;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .resource-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .resource-card h6 {
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .scaling-status {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .command-group {
+            margin-bottom: 1rem;
+        }
+
+        .command-group code {
+            background: #e9ecef;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: #495057;
+        }
+
+        /* Kubernetes mode animations */
+        .k8s-active .service-header {
+            background: linear-gradient(45deg, #326ce5, #4285f4) !important;
+        }
+
+        .k8s-active .system-status {
+            background: linear-gradient(135deg, #f0f7ff, #e3f2fd);
+        }
+
+        @media (max-width: 768px) {
+            .operations-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-section h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="main-container">
+            <!-- Header Section -->
+            <div class="header-section">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1><i class="fas fa-newspaper me-3"></i>News Aggregator Microservices</h1>
+                    <div class="deployment-toggle">
+                        <div class="btn-group" role="group">
+                            <input type="radio" class="btn-check" name="deployment" id="docker-mode" autocomplete="off" checked>
+                            <label class="btn btn-outline-light btn-sm" for="docker-mode">
+                                <i class="fab fa-docker me-2"></i>Docker Mode
+                            </label>
+                            <input type="radio" class="btn-check" name="deployment" id="kubernetes-mode" autocomplete="off">
+                            <label class="btn btn-outline-light btn-sm" for="kubernetes-mode">
+                                <i class="fas fa-dharmachakra me-2"></i>Kubernetes Mode
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <p id="deployment-description">Complete API Testing Dashboard - Docker Containerized Architecture</p>
+                
+                <!-- Kubernetes Status Bar (hidden by default) -->
+                <div id="k8s-status-bar" class="alert alert-info d-none mt-3" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <i class="fas fa-server me-2"></i>
+                            <strong>Namespace:</strong> <span id="k8s-namespace">news-aggregator</span>
+                        </div>
+                        <div class="col-md-3">
+                            <i class="fas fa-boxes me-2"></i>
+                            <strong>Pods:</strong> <span id="k8s-pod-count">-</span>
+                        </div>
+                        <div class="col-md-3">
+                            <i class="fas fa-chart-line me-2"></i>
+                            <strong>Auto-scaling:</strong> <span id="k8s-hpa-status">Enabled</span>
+                        </div>
+                        <div class="col-md-3">
+                            <i class="fas fa-cloud me-2"></i>
+                            <strong>Minikube IP:</strong> <span id="k8s-ip">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Article Service -->
+            <div class="service-section">
+                <div class="service-header articles position-relative">
+                    <span class="badge status-badge bg-secondary" id="article-status">
+                        <i class="fas fa-circle-notch fa-spin me-1"></i>Checking...
+                    </span>
+                    <!-- Kubernetes Pod Info -->
+                    <div class="k8s-pod-info d-none" id="article-k8s-info">
+                        <span class="badge bg-primary me-2">
+                            <i class="fas fa-cubes me-1"></i>Replicas: <span id="article-replicas">2</span>
+                        </span>
+                        <span class="badge bg-success me-2">
+                            <i class="fas fa-balance-scale me-1"></i>HPA: <span id="article-hpa">2-10</span>
+                        </span>
+                        <span class="badge bg-info">
+                            <i class="fas fa-network-wired me-1"></i>NodePort: 30000
+                        </span>
+                    </div>
+                    <h2 class="mb-0">
+                        <i class="fas fa-newspaper me-3"></i>Article Service
+                        <small class="ms-3" style="font-size: 0.6em; opacity: 0.8;">
+                            <span class="docker-port">Port 5000</span>
+                            <span class="k8s-port d-none">NodePort 30000</span>
+                        </small>
+                    </h2>
+                </div>
+                <div class="service-body">
+                    <div class="service-description">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Manages news articles with full CRUD operations, pagination, and content validation.</strong> 
+                        This service handles article creation, retrieval, updating, and management with PostgreSQL database backend.
+                    </div>
+                    
+                    <div class="operations-grid">
+                        <!-- CREATE Operations -->
+                        <div class="operation-section">
+                            <h5><i class="fas fa-plus-circle text-primary"></i>Create Article</h5>
+                            <input type="text" class="form-control" id="article-title" placeholder="Enter article title">
+                            <input type="text" class="form-control" id="article-author" placeholder="Enter author name">
+                            <textarea class="form-control" id="article-content" placeholder="Enter article content" rows="4"></textarea>
+                            <div class="endpoint-buttons">
+                                <button class="btn btn-primary" onclick="createArticle()">
+                                    <i class="fas fa-paper-plane me-2"></i>POST /articles
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- READ Operations -->
+                        <div class="operation-section">
+                            <h5><i class="fas fa-list text-info"></i>Read Articles</h5>
+                            <p class="text-muted mb-3">Retrieve articles with pagination support</p>
+                            <input type="number" class="form-control" id="article-id" placeholder="Article ID (optional for single article)">
+                            <div class="endpoint-buttons">
+                                <button class="btn btn-info" onclick="getArticles()">
+                                    <i class="fas fa-list me-2"></i>GET /articles
+                                </button>
+                                <button class="btn btn-outline-info" onclick="getArticleById()">
+                                    <i class="fas fa-search me-2"></i>GET /articles/{id}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="api-info">
+                        <h6><i class="fas fa-code me-2"></i>API Endpoints Documentation</h6>
+                        <div>
+                            <span class="endpoint">POST /articles</span>
+                            <span class="endpoint">GET /articles</span>
+                            <span class="endpoint">GET /articles/{id}</span>
+                            <span class="endpoint">PUT /articles/{id}</span>
+                            <span class="endpoint">DELETE /articles/{id}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="output-section">
+                        <h5><i class="fas fa-terminal me-2"></i>Article Service Output</h5>
+                        <div class="output-content" id="article-output">
+                            <pre class="info-output">Ready to test Article Service endpoints...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Service -->
+            <div class="service-section">
+                <div class="service-header users position-relative">
+                    <span class="badge status-badge bg-secondary" id="user-status">
+                        <i class="fas fa-circle-notch fa-spin me-1"></i>Checking...
+                    </span>
+                    <!-- Kubernetes Pod Info -->
+                    <div class="k8s-pod-info d-none" id="user-k8s-info">
+                        <span class="badge bg-primary me-2">
+                            <i class="fas fa-cubes me-1"></i>Replicas: <span id="user-replicas">2</span>
+                        </span>
+                        <span class="badge bg-success me-2">
+                            <i class="fas fa-balance-scale me-1"></i>HPA: <span id="user-hpa">2-10</span>
+                        </span>
+                        <span class="badge bg-info">
+                            <i class="fas fa-network-wired me-1"></i>NodePort: 30001
+                        </span>
+                    </div>
+                    <h2 class="mb-0">
+                        <i class="fas fa-users me-3"></i>User Service
+                        <small class="ms-3" style="font-size: 0.6em; opacity: 0.8;">
+                            <span class="docker-port">Port 5001</span>
+                            <span class="k8s-port d-none">NodePort 30001</span>
+                        </small>
+                    </h2>
+                </div>
+                <div class="service-body">
+                    <div class="service-description">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Handles user management including registration, authentication, and profile management.</strong>
+                        Provides secure user operations with validation and PostgreSQL storage.
+                    </div>
+                    
+                    <div class="operations-grid">
+                        <!-- CREATE Operations -->
+                        <div class="operation-section">
+                            <h5><i class="fas fa-user-plus text-success"></i>Create User</h5>
+                            <input type="text" class="form-control" id="user-name" placeholder="Enter full name">
+                            <input type="email" class="form-control" id="user-email" placeholder="Enter email address">
+                            <input type="password" class="form-control" id="user-password" placeholder="Enter password">
+                            <div class="endpoint-buttons">
+                                <button class="btn btn-success" onclick="createUser()">
+                                    <i class="fas fa-user-check me-2"></i>POST /users
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- READ Operations -->
+                        <div class="operation-section">
+                            <h5><i class="fas fa-list text-info"></i>Read Users</h5>
+                            <p class="text-muted mb-3">Retrieve user information securely</p>
+                            <input type="number" class="form-control" id="user-get-id" placeholder="User ID (optional for single user)">
+                            <div class="endpoint-buttons">
+                                <button class="btn btn-success" onclick="getUsers()">
+                                    <i class="fas fa-users me-2"></i>GET /users
+                                </button>
+                                <button class="btn btn-outline-success" onclick="getUserById()">
+                                    <i class="fas fa-user me-2"></i>GET /users/{id}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="api-info">
+                        <h6><i class="fas fa-code me-2"></i>API Endpoints Documentation</h6>
+                        <div>
+                            <span class="endpoint">POST /users</span>
+                            <span class="endpoint">GET /users</span>
+                            <span class="endpoint">GET /users/{id}</span>
+                            <span class="endpoint">PUT /users/{id}</span>
+                            <span class="endpoint">DELETE /users/{id}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="output-section">
+                        <h5><i class="fas fa-terminal me-2"></i>User Service Output</h5>
+                        <div class="output-content" id="user-output">
+                            <pre class="info-output">Ready to test User Service endpoints...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comment Service -->
+            <div class="service-section">
+                <div class="service-header comments position-relative">
+                    <span class="badge status-badge bg-secondary" id="comment-status">
+                        <i class="fas fa-circle-notch fa-spin me-1"></i>Checking...
+                    </span>
+                    <!-- Kubernetes Pod Info -->
+                    <div class="k8s-pod-info d-none" id="comment-k8s-info">
+                        <span class="badge bg-primary me-2">
+                            <i class="fas fa-cubes me-1"></i>Replicas: <span id="comment-replicas">2</span>
+                        </span>
+                        <span class="badge bg-success me-2">
+                            <i class="fas fa-balance-scale me-1"></i>HPA: <span id="comment-hpa">2-10</span>
+                        </span>
+                        <span class="badge bg-info">
+                            <i class="fas fa-network-wired me-1"></i>NodePort: 30002
+                        </span>
+                    </div>
+                    <h2 class="mb-0">
+                        <i class="fas fa-comments me-3"></i>Comment Service
+                        <small class="ms-3" style="font-size: 0.6em; opacity: 0.8;">
+                            <span class="docker-port">Port 5002</span>
+                            <span class="k8s-port d-none">NodePort 30002</span>
+                        </small>
+                    </h2>
+                </div>
+                <div class="service-body">
+                    <div class="service-description">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Manages user comments on articles with referential integrity.</strong>
+                        Ensures comments are linked to valid articles and users across microservices with cross-service validation.
+                    </div>
+                    
+                    <div class="alert-info-custom">
+                        <i class="fas fa-link me-2"></i>
+                        <strong>Cross-Service Integration:</strong> Comments require existing articles and users. 
+                        This demonstrates microservices communication and referential integrity.
+                    </div>
+                    
+                    <div class="operations-grid">
+                        <!-- CREATE Operations -->
+                        <div class="operation-section">
+                            <h5><i class="fas fa-comment-dots text-info"></i>Create Comment</h5>
+                            <div class="input-group-custom">
+                                <select class="form-select" id="comment-article-id">
+                                    <option value="">-- Select an Article --</option>
+                                </select>
+                                <button class="btn refresh-btn" onclick="loadArticles()" title="Refresh Articles">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                            <div class="input-group-custom">
+                                <select class="form-select" id="comment-user-id">
+                                    <option value="">-- Select a User --</option>
+                                </select>
+                                <button class="btn refresh-btn" onclick="loadUsers()" title="Refresh Users">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                            <textarea class="form-control" id="comment-content" placeholder="Enter your comment" rows="3"></textarea>
+                            <div class="endpoint-buttons">
+                                <button class="btn btn-info" onclick="createUserComment()">
+                                    <i class="fas fa-comment me-2"></i>POST /comments
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- READ Operations -->
+                        <div class="operation-section">
+                            <h5><i class="fas fa-list text-info"></i>Read Comments</h5>
+                            <p class="text-muted mb-3">Retrieve comments with article and user relationships</p>
+                            <input type="number" class="form-control" id="comment-get-id" placeholder="Comment ID (optional for single comment)">
+                            <div class="endpoint-buttons">
+                                <button class="btn btn-info" onclick="getComments()">
+                                    <i class="fas fa-comments me-2"></i>GET /comments
+                                </button>
+                                <button class="btn btn-outline-info" onclick="getCommentById()">
+                                    <i class="fas fa-comment me-2"></i>GET /comments/{id}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="api-info">
+                        <h6><i class="fas fa-code me-2"></i>API Endpoints Documentation</h6>
+                        <div>
+                            <span class="endpoint">POST /comments</span>
+                            <span class="endpoint">GET /comments</span>
+                            <span class="endpoint">GET /comments/{id}</span>
+                            <span class="endpoint">PUT /comments/{id}</span>
+                            <span class="endpoint">DELETE /comments/{id}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="output-section">
+                        <h5><i class="fas fa-terminal me-2"></i>Comment Service Output</h5>
+                        <div class="output-content" id="comment-output">
+                            <pre class="info-output">Ready to test Comment Service endpoints...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="system-status">
+                <h3 class="mb-0">
+                    <i class="fas fa-heartbeat me-2 text-success"></i>
+                    <span id="system-title">System Status & Architecture Overview</span>
+                </h3>
+                
+                <div class="status-grid" id="docker-status-grid">
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">Article Service</div>
+                            <small class="text-muted">localhost:5000</small>
+                        </div>
+                        <span class="badge bg-primary">Flask App</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">User Service</div>
+                            <small class="text-muted">localhost:5001</small>
+                        </div>
+                        <span class="badge bg-success">Flask App</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">Comment Service</div>
+                            <small class="text-muted">localhost:5002</small>
+                        </div>
+                        <span class="badge bg-info">Flask App</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">PostgreSQL - Articles</div>
+                            <small class="text-muted">localhost:5433</small>
+                        </div>
+                        <span class="badge bg-secondary">Database</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">PostgreSQL - Users</div>
+                            <small class="text-muted">localhost:5434</small>
+                        </div>
+                        <span class="badge bg-secondary">Database</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">PostgreSQL - Comments</div>
+                            <small class="text-muted">localhost:5435</small>
+                        </div>
+                        <span class="badge bg-secondary">Database</span>
+                    </div>
+                </div>
+
+                <!-- Kubernetes Status Grid (hidden by default) -->
+                <div class="status-grid d-none" id="k8s-status-grid">
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">Article Service Pods</div>
+                            <small class="text-muted" id="article-pod-names">article-service-xxx, article-service-yyy</small>
+                        </div>
+                        <span class="badge bg-primary" id="article-pod-badge">2/2 Ready</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">User Service Pods</div>
+                            <small class="text-muted" id="user-pod-names">user-service-xxx, user-service-yyy</small>
+                        </div>
+                        <span class="badge bg-success" id="user-pod-badge">2/2 Ready</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">Comment Service Pods</div>
+                            <small class="text-muted" id="comment-pod-names">comment-service-xxx, comment-service-yyy</small>
+                        </div>
+                        <span class="badge bg-info" id="comment-pod-badge">2/2 Ready</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">PostgreSQL Instances</div>
+                            <small class="text-muted">postgres-articles, postgres-users, postgres-comments</small>
+                        </div>
+                        <span class="badge bg-secondary" id="postgres-pod-badge">3/3 Ready</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">LoadBalancer Services</div>
+                            <small class="text-muted">External access via NodePorts</small>
+                        </div>
+                        <span class="badge bg-warning">External</span>
+                    </div>
+                    <div class="status-item">
+                        <div>
+                            <div class="fw-semibold">Auto-Scaling (HPA)</div>
+                            <small class="text-muted">CPU: 70%, Memory: 80%</small>
+                        </div>
+                        <span class="badge bg-success">Active</span>
+                    </div>
+                </div>
+
+                <!-- Kubernetes Resource Usage (only visible in K8s mode) -->
+                <div id="k8s-resources" class="d-none mt-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-chart-pie me-2"></i>Resource Usage & Auto-Scaling Status
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="resource-card">
+                                <h6><i class="fas fa-microchip me-2 text-primary"></i>CPU Usage</h6>
+                                <div class="progress mb-2" style="height: 8px;">
+                                    <div class="progress-bar bg-primary" role="progressbar" style="width: 45%"></div>
+                                </div>
+                                <small class="text-muted">45% of allocated CPU</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="resource-card">
+                                <h6><i class="fas fa-memory me-2 text-success"></i>Memory Usage</h6>
+                                <div class="progress mb-2" style="height: 8px;">
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: 62%"></div>
+                                </div>
+                                <small class="text-muted">62% of allocated memory</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="resource-card">
+                                <h6><i class="fas fa-expand-arrows-alt me-2 text-info"></i>Auto-Scaling</h6>
+                                <div class="scaling-status">
+                                    <span class="badge bg-success me-1">Ready</span>
+                                    <span class="badge bg-info">6/30 Pods</span>
+                                </div>
+                                <small class="text-muted">Scale up at 70% CPU</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kubernetes Management Commands -->
+                <div id="k8s-commands" class="d-none mt-4 p-3" style="background: #f8f9fa; border-radius: 8px;">
+                    <h6 class="mb-3">
+                        <i class="fas fa-terminal me-2"></i>Kubernetes Management Commands
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="command-group">
+                                <strong>View Resources:</strong>
+                                <code class="d-block mb-1">kubectl get all -n news-aggregator</code>
+                                <code class="d-block mb-1">kubectl get pods -n news-aggregator -o wide</code>
+                                <code class="d-block">kubectl top pods -n news-aggregator</code>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="command-group">
+                                <strong>Scaling & Monitoring:</strong>
+                                <code class="d-block mb-1">kubectl get hpa -n news-aggregator</code>
+                                <code class="d-block mb-1">kubectl scale deployment article-service --replicas=5</code>
+                                <code class="d-block">minikube dashboard</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

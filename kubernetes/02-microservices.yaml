@@ -1,0 +1,257 @@
+# Article Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: article-service
+  namespace: news-aggregator
+  labels:
+    app: article-service
+    service: article
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: article-service
+  template:
+    metadata:
+      labels:
+        app: article-service
+        service: article
+    spec:
+      initContainers:
+      - name: wait-for-db
+        image: busybox:1.35
+        command: ['sh', '-c']
+        args:
+        - |
+          until nc -z postgres-articles-service 5432; do
+            echo "Waiting for PostgreSQL to be ready..."
+            sleep 2
+          done
+          echo "PostgreSQL is ready!"
+      containers:
+      - name: article-service
+        image: news-aggregator/article-service:latest
+        imagePullPolicy: Never  # Use local images built with minikube docker-env
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://articles_user:articles_pass@postgres-articles-service:5432/articles_db"
+        - name: FLASK_ENV
+          value: "development"
+        - name: FLASK_DEBUG
+          value: "1"
+        ports:
+        - containerPort: 5000
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          httpGet:
+            path: /articles
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /articles
+            port: 5000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: article-service
+  namespace: news-aggregator
+  labels:
+    app: article-service
+spec:
+  selector:
+    app: article-service
+  ports:
+  - port: 5000
+    targetPort: 5000
+    name: http
+  type: ClusterIP
+---
+# User Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: news-aggregator
+  labels:
+    app: user-service
+    service: user
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+        service: user
+    spec:
+      initContainers:
+      - name: wait-for-db
+        image: busybox:1.35
+        command: ['sh', '-c']
+        args:
+        - |
+          until nc -z postgres-users-service 5432; do
+            echo "Waiting for PostgreSQL to be ready..."
+            sleep 2
+          done
+          echo "PostgreSQL is ready!"
+      containers:
+      - name: user-service
+        image: news-aggregator/user-service:latest
+        imagePullPolicy: Never
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://users_user:users_pass@postgres-users-service:5432/users_db"
+        - name: FLASK_ENV
+          value: "development"
+        - name: FLASK_DEBUG
+          value: "1"
+        ports:
+        - containerPort: 5000
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          httpGet:
+            path: /users
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /users
+            port: 5000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: news-aggregator
+  labels:
+    app: user-service
+spec:
+  selector:
+    app: user-service
+  ports:
+  - port: 5001
+    targetPort: 5000
+    name: http
+  type: ClusterIP
+---
+# Comment Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: comment-service
+  namespace: news-aggregator
+  labels:
+    app: comment-service
+    service: comment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: comment-service
+  template:
+    metadata:
+      labels:
+        app: comment-service
+        service: comment
+    spec:
+      initContainers:
+      - name: wait-for-db
+        image: busybox:1.35
+        command: ['sh', '-c']
+        args:
+        - |
+          until nc -z postgres-comments-service 5432; do
+            echo "Waiting for PostgreSQL to be ready..."
+            sleep 2
+          done
+          echo "PostgreSQL is ready!"
+      - name: wait-for-services
+        image: busybox:1.35
+        command: ['sh', '-c']
+        args:
+        - |
+          until nc -z article-service 5000; do
+            echo "Waiting for Article Service..."
+            sleep 2
+          done
+          until nc -z user-service 5001; do
+            echo "Waiting for User Service..."
+            sleep 2
+          done
+          echo "All services are ready!"
+      containers:
+      - name: comment-service
+        image: news-aggregator/comment-service:latest
+        imagePullPolicy: Never
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://comments_user:comments_pass@postgres-comments-service:5432/comments_db"
+        - name: ARTICLE_SERVICE_URL
+          value: "http://article-service:5000"
+        - name: USER_SERVICE_URL
+          value: "http://user-service:5001"
+        - name: FLASK_ENV
+          value: "development"
+        - name: FLASK_DEBUG
+          value: "1"
+        ports:
+        - containerPort: 5000
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          httpGet:
+            path: /comments
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /comments
+            port: 5000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: comment-service
+  namespace: news-aggregator
+  labels:
+    app: comment-service
+spec:
+  selector:
+    app: comment-service
+  ports:
+  - port: 5002
+    targetPort: 5000
+    name: http
+  type: ClusterIP

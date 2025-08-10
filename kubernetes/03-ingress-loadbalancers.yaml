@@ -1,0 +1,151 @@
+# External LoadBalancer Services
+apiVersion: v1
+kind: Service
+metadata:
+  name: article-service-lb
+  namespace: news-aggregator
+  labels:
+    app: article-service
+    type: loadbalancer
+spec:
+  type: LoadBalancer
+  selector:
+    app: article-service
+  ports:
+  - port: 5000
+    targetPort: 5000
+    name: http
+    nodePort: 30000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service-lb
+  namespace: news-aggregator
+  labels:
+    app: user-service
+    type: loadbalancer
+spec:
+  type: LoadBalancer
+  selector:
+    app: user-service
+  ports:
+  - port: 5001
+    targetPort: 5000
+    name: http
+    nodePort: 30001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: comment-service-lb
+  namespace: news-aggregator
+  labels:
+    app: comment-service
+    type: loadbalancer
+spec:
+  type: LoadBalancer
+  selector:
+    app: comment-service
+  ports:
+  - port: 5002
+    targetPort: 5000
+    name: http
+    nodePort: 30002
+---
+# Ingress for unified access (requires ingress controller)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: news-aggregator-ingress
+  namespace: news-aggregator
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization"
+spec:
+  rules:
+  - host: news-aggregator.local
+    http:
+      paths:
+      - path: /articles
+        pathType: Prefix
+        backend:
+          service:
+            name: article-service
+            port:
+              number: 5000
+      - path: /users
+        pathType: Prefix
+        backend:
+          service:
+            name: user-service
+            port:
+              number: 5001
+      - path: /comments
+        pathType: Prefix
+        backend:
+          service:
+            name: comment-service
+            port:
+              number: 5002
+---
+# ConfigMap for Nginx configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: news-aggregator
+data:
+  nginx.conf: |
+    upstream article-service {
+        server article-service:5000;
+    }
+    upstream user-service {
+        server user-service:5001;
+    }
+    upstream comment-service {
+        server comment-service:5002;
+    }
+    
+    server {
+        listen 80;
+        server_name news-aggregator.local;
+        
+        location /articles {
+            proxy_pass http://article-service;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            
+            # CORS headers
+            add_header 'Access-Control-Allow-Origin' '*' always;
+            add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
+            add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
+        }
+        
+        location /users {
+            proxy_pass http://user-service;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            
+            # CORS headers
+            add_header 'Access-Control-Allow-Origin' '*' always;
+            add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
+            add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
+        }
+        
+        location /comments {
+            proxy_pass http://comment-service;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            
+            # CORS headers
+            add_header 'Access-Control-Allow-Origin' '*' always;
+            add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
+            add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization' always;
+        }
+    }

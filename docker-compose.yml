@@ -1,0 +1,71 @@
+services:
+  # PostgreSQL for Article Service
+  postgres_articles:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: article_user
+      POSTGRES_PASSWORD: article_pass
+      POSTGRES_DB: articles_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - articles_data:/var/lib/postgresql/data
+
+  # Article Service
+  article_service:
+    build: ./article-service
+    environment:
+      DATABASE_URL: postgresql://article_user:article_pass@postgres_articles:5432/articles_db
+    ports:
+      - "5000:5000"
+    depends_on:
+      - postgres_articles
+
+  # PostgreSQL for User Service
+  postgres_users:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user_service_user
+      POSTGRES_PASSWORD: user_service_pass
+      POSTGRES_DB: users_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - users_data:/var/lib/postgresql/data
+
+  # User Service
+  user_service:
+    build: ./user-service
+    environment:
+      DATABASE_URL: postgresql://user_service_user:user_service_pass@postgres_users:5432/users_db
+    ports:
+      - "5001:5001"
+    depends_on:
+      - postgres_users
+
+  # PostgreSQL for Comment Service
+  postgres_comments:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: comment_user
+      POSTGRES_PASSWORD: comment_pass
+      POSTGRES_DB: comments_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - comments_data:/var/lib/postgresql/data
+
+  # Comment Service
+  comment_service:
+    build: ./comment-service
+    environment:
+      DATABASE_URL: postgresql://comment_user:comment_pass@postgres_comments:5432/comments_db
+    ports:
+      - "5002:5002"
+    depends_on:
+      - postgres_comments
+
+volumes:
+  articles_data:
+  users_data:
+  comments_data:
